@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. Versioning follows
 [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.2] - 2026-08-24
+
+### Fixed
+- The 1.1.1 icon (`assets/preview_transparent_checker.png`) turned out to be
+  a flattened preview render, not a real transparent asset — its "checker"
+  background was baked into opaque pixels (alpha 255 throughout). Replaced
+  app icon and tray icon with `assets/true transparent icon.png`, which has
+  genuine alpha transparency (verified: background pixels are alpha 0). Note
+  this is a different, white/light line-art style than the previous red
+  icon — it may read as nearly invisible against a light Dock/Finder
+  background, though it should work well as a macOS menu-bar icon.
+
 ## [1.1.1] - 2026-08-24
 
 ### Changed
