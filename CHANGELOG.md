@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. Versioning follows
 [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
 
+## [1.1.1] - 2026-08-24
+
+### Changed
+- Replaced the placeholder app icon and tray icon with the calendar-checkmark
+  icon (`assets/preview_transparent_checker.png`), preserving transparency.
+  `package.json`'s `build.mac.icon`/`build.win.icon` now point at a single
+  1024x1024 `assets/icon.png` source, which electron-builder auto-converts
+  to `.icns`/`.ico` at build time — the old hand-built, mismatched
+  `assets/icon.ico` was removed as unused.
+
 ## [1.1.0] - 2026-08-23
 
 ### Added
