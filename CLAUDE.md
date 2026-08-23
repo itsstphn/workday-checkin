@@ -19,15 +19,22 @@ explained piece by piece rather than scaffolded all at once.
 - [x] Self-registering scheduler code written (launchd for Mac, Task Scheduler for Windows)
 - [x] Tray menu now has a "Set Schedule" submenu (time + days) that lets you
       change the schedule at any time, not just at first launch
+- [x] Single-instance lock added: if the OS scheduler fires while the tray
+      app is already running, it hands off to that running instance (shows
+      the popup there) instead of spawning a second Electron process
 - [x] Windows installer config added — build attempted in a Linux cloud sandbox; got
       partway through (wine has some quirks in that sandbox: 32-bit/wow64 issues, no
       X display) before we set it aside to prioritize Mac first. Should build cleanly
       on a real Windows machine, or a properly configured Linux CI runner with wine.
 - [ ] **macOS build not yet done** — needs to happen on an actual Mac (Apple requires
       this; can't be cross-compiled from Linux). This is the next step.
-- [ ] Not yet tested end-to-end (popup showing, IPC round-trip, scheduler actually
-      firing) — needs a real desktop environment; the cloud sandbox this was
-      developed in has no display server.
+- [ ] Not fully tested end-to-end — now run on a real Mac (not the headless
+      cloud sandbox this was originally built in). Confirmed working there:
+      tray icon appears, "Set Schedule" submenu updates the plist and stays
+      loaded in launchd, and a simulated scheduled launch correctly hands off
+      to the running tray instance instead of spawning a second process.
+      Still needs: visually confirming the popup itself renders correctly and
+      an entry lands in `entries.jsonl` after submitting.
 - [ ] Google Sheets / Google Docs integration — intentionally deferred. Planned to
       come after the Mac app itself is confirmed working.
 
@@ -38,7 +45,9 @@ Electron apps have two process types:
 - **Main process** (`main.js`) — Node.js context, full system access. Owns the tray
   icon and its menu (including the "Set Schedule" submenu), creates the popup
   window, handles IPC, and (on first normal launch) registers the OS-level
-  daily schedule.
+  daily schedule. Holds a single-instance lock so a scheduled launch while the
+  tray is already running hands off via the `second-instance` event instead of
+  starting a second process.
 - **Renderer process** (`popup.html` + `popup.js`) — the actual popup window UI.
   Sandboxed Chromium context — no direct filesystem/Node access.
 - **Preload script** (`preload.js`) — the only bridge between the two. Exposes
@@ -49,7 +58,7 @@ Electron apps have two process types:
 
 | File | Purpose |
 |---|---|
-| `main.js` | App entry point. Decides launch mode (see below), creates tray/popup, builds the tray's "Set Schedule" submenu (time + day toggles), wires up the `submit-checkin` IPC handler. |
+| `main.js` | App entry point. Holds the single-instance lock, decides launch mode (see below), creates tray/popup, builds the tray's "Set Schedule" submenu (time + day toggles), wires up the `submit-checkin` IPC handler. |
 | `preload.js` | Exposes `window.checkin.submit()` to the renderer via `contextBridge`. |
 | `popup.html` / `popup.js` | The check-in popup UI — textarea, Save/Skip buttons, Cmd/Ctrl+Enter shortcut. |
 | `logger.js` | Appends each answer to `~/Documents/WorkdayCheckins/entries.jsonl` (structured, for future Sheets sync) and `log.txt` (human-readable). |
@@ -66,6 +75,9 @@ The app behaves differently depending on how it's started:
 - **Scheduled launch** (`--daily-checkin` flag, passed by launchd/Task Scheduler):
   skips the tray, shows the popup immediately, and quits once you submit/skip —
   so the app isn't resident in memory the rest of the day (kept for battery reasons).
+  If the tray app happens to already be running when this fires, the single-instance
+  lock hands it off to that instance instead — the popup opens there, and the
+  tray keeps running afterward rather than quitting.
 
 ## Running locally
 

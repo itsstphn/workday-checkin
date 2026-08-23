@@ -116,26 +116,51 @@ function createTray() {
   refreshTrayMenu();
 }
 
-// IPC: renderer sends the typed answer here to be saved
-ipcMain.handle('submit-checkin', async (_event, answerText) => {
-  appendEntry(answerText);
-  return { ok: true };
-});
+// Only one instance of this app should run at a time. Without this, a
+// scheduled launch that fires while the tray app is already running would
+// spawn a second, independent Electron process instead of just asking the
+// running one to show the popup.
+const gotLock = app.requestSingleInstanceLock();
 
-app.whenReady().then(async () => {
-  if (isScheduledRun) {
-    // Launched by launchd / Task Scheduler at 5PM: just show the popup, no tray.
-    createPopupWindow();
-  } else {
-    // Launched normally by the user (first install, or manually opening the app).
-    createTray();
-    if (!isRegistered()) {
-      await registerSchedule(app.getPath('exe'), path.join(__dirname));
+if (!gotLock) {
+  // The tray instance is already running and will handle this launch via
+  // the 'second-instance' event below — nothing for this process to do.
+  app.quit();
+} else {
+  // Fired in the already-running (tray) instance when a second launch
+  // happens — e.g. the OS scheduler firing while the tray app is open.
+  app.on('second-instance', (_event, argv) => {
+    if (argv.includes('--daily-checkin')) {
+      if (popupWindow) {
+        popupWindow.focus();
+      } else {
+        createPopupWindow();
+      }
     }
-  }
-});
+  });
 
-app.on('window-all-closed', () => {
-  // Don't quit when the tray-only session has no windows open.
-  // (isScheduledRun already quits itself in the 'closed' handler above.)
-});
+  // IPC: renderer sends the typed answer here to be saved
+  ipcMain.handle('submit-checkin', async (_event, answerText) => {
+    appendEntry(answerText);
+    return { ok: true };
+  });
+
+  app.whenReady().then(async () => {
+    if (isScheduledRun) {
+      // Launched by launchd / Task Scheduler, and the tray wasn't already
+      // running to catch this via 'second-instance': show the popup, no tray.
+      createPopupWindow();
+    } else {
+      // Launched normally by the user (first install, or manually opening the app).
+      createTray();
+      if (!isRegistered()) {
+        await registerSchedule(app.getPath('exe'), path.join(__dirname));
+      }
+    }
+  });
+
+  app.on('window-all-closed', () => {
+    // Don't quit when the tray-only session has no windows open.
+    // (isScheduledRun already quits itself in the 'closed' handler above.)
+  });
+}
