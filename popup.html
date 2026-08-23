@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Workday Check-in</title>
+  <style>
+    body {
+      font-family: -apple-system, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #1e1e1e;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      box-sizing: border-box;
+    }
+    h2 { margin: 0 0 4px 0; font-size: 16px; }
+    p { margin: 0 0 12px 0; font-size: 13px; color: #a0a0a0; }
+    textarea {
+      flex: 1;
+      resize: none;
+      background: #2a2a2a;
+      color: #f0f0f0;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #skip { background: #3a3a3a; color: #ccc; }
+    #submit { background: #4A90D9; color: white; }
+    #status { font-size: 12px; color: #7fd97f; margin-top: 8px; height: 14px; }
+  </style>
+</head>
+<body>
+  <h2>End of workday check-in</h2>
+  <p>What did you get done today? What's left for tomorrow?</p>
+  <textarea id="answer" placeholder="Type here..." autofocus></textarea>
+  <div id="status"></div>
+  <div class="buttons">
+    <button id="skip">Skip today</button>
+    <button id="submit">Save</button>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

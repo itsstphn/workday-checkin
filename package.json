@@ -1,0 +1,39 @@
+{
+  "name": "workday-checkin",
+  "version": "1.0.0",
+  "description": "Daily end-of-workday task check-in popup",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^43.4.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.stephen.workdaycheckin",
+    "productName": "Workday Check-in",
+    "files": [
+      "main.js",
+      "preload.js",
+      "popup.html",
+      "popup.js",
+      "scheduler.js",
+      "logger.js",
+      "assets/**/*"
+    ],
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    }
+  }
+}
