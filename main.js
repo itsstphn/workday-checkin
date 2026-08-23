@@ -1,7 +1,7 @@
 const { app, Tray, Menu, BrowserWindow, ipcMain, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { registerSchedule, isRegistered } = require('./scheduler');
+const { registerSchedule, isRegistered, loadScheduleConfig, updateSchedule } = require('./scheduler');
 const { appendEntry } = require('./logger');
 
 // If the OS scheduler launched us, it passes this flag.
@@ -10,6 +10,24 @@ const isScheduledRun = process.argv.includes('--daily-checkin');
 
 let tray = null;
 let popupWindow = null;
+
+const TIME_OPTIONS = [
+  { label: '3:00 PM', hour: 15, minute: 0 },
+  { label: '4:00 PM', hour: 16, minute: 0 },
+  { label: '5:00 PM', hour: 17, minute: 0 },
+  { label: '6:00 PM', hour: 18, minute: 0 },
+  { label: '7:00 PM', hour: 19, minute: 0 }
+];
+
+const DAY_OPTIONS = [
+  { label: 'Monday', value: 'MON' },
+  { label: 'Tuesday', value: 'TUE' },
+  { label: 'Wednesday', value: 'WED' },
+  { label: 'Thursday', value: 'THU' },
+  { label: 'Friday', value: 'FRI' },
+  { label: 'Saturday', value: 'SAT' },
+  { label: 'Sunday', value: 'SUN' }
+];
 
 function createPopupWindow() {
   popupWindow = new BrowserWindow({
@@ -40,18 +58,62 @@ function createPopupWindow() {
   });
 }
 
+// Rebuilt on every open so the radio/checkbox checked-state always reflects
+// the config that was just saved (Electron menus don't support live binding).
+function buildTrayMenu() {
+  const config = loadScheduleConfig();
+
+  const timeItems = TIME_OPTIONS.map((opt) => ({
+    label: opt.label,
+    type: 'radio',
+    checked: config.hour === opt.hour && config.minute === opt.minute,
+    click: () => handleTimeSelect(opt.hour, opt.minute)
+  }));
+
+  const dayItems = DAY_OPTIONS.map((opt) => ({
+    label: opt.label,
+    type: 'checkbox',
+    checked: config.days.includes(opt.value),
+    click: () => handleDayToggle(opt.value, config)
+  }));
+
+  return Menu.buildFromTemplate([
+    { label: 'Answer now', click: () => createPopupWindow() },
+    { type: 'separator' },
+    {
+      label: 'Set Schedule',
+      submenu: [...timeItems, { type: 'separator' }, ...dayItems]
+    },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() }
+  ]);
+}
+
+function refreshTrayMenu() {
+  if (tray) tray.setContextMenu(buildTrayMenu());
+}
+
+async function handleTimeSelect(hour, minute) {
+  await updateSchedule(path.join(__dirname), { hour, minute });
+  refreshTrayMenu();
+}
+
+async function handleDayToggle(day, config) {
+  const days = config.days.includes(day)
+    ? config.days.filter((d) => d !== day)
+    : [...config.days, day];
+  // updateSchedule() itself refuses to save/register an empty day list;
+  // refreshing here just puts the checkbox back to its prior state.
+  await updateSchedule(path.join(__dirname), { days });
+  refreshTrayMenu();
+}
+
 function createTray() {
   const trayIconPath = path.join(__dirname, 'assets', 'tray.png');
   const trayIcon = nativeImage.createFromPath(trayIconPath);
   tray = new Tray(trayIcon);
   tray.setToolTip('Workday Check-in');
-
-  const menu = Menu.buildFromTemplate([
-    { label: 'Answer now', click: () => createPopupWindow() },
-    { type: 'separator' },
-    { label: 'Quit', click: () => app.quit() }
-  ]);
-  tray.setContextMenu(menu);
+  refreshTrayMenu();
 }
 
 // IPC: renderer sends the typed answer here to be saved
