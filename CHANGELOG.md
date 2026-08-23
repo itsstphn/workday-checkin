@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this project are documented here. Versioning follows
+[Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`).
+
+## [1.1.0] - 2026-08-23
+
+### Added
+- Tray menu "Set Schedule" submenu: pick the daily check-in time (3 PM–7 PM,
+  hourly) and toggle which days it fires, right from the tray icon. Every
+  change re-registers the OS scheduler (launchd plist / `schtasks`)
+  immediately.
+- Single-instance lock: if the OS scheduler fires while the tray app is
+  already running, the popup now opens in that running instance instead of
+  a second Electron process spawning alongside it.
+
+### Fixed
+- Mac and Windows daily-schedule registration previously used different
+  hardcoded times (5 PM vs 4 PM); both now derive from the same schedule
+  config, so they stay in sync.
+
+## [1.0.0] - 2026-08-17
+
+### Added
+- Initial Electron scaffold: tray icon, sandboxed check-in popup with
+  preload/`contextBridge` IPC, local JSONL + human-readable logging.
+- Self-registering daily scheduler (launchd on Mac, Task Scheduler on
+  Windows), hardcoded to 5 PM weekdays.
+- Windows installer (`electron-builder`) configuration.
